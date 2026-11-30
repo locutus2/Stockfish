@@ -1343,7 +1343,7 @@ moves_loop:  // When in check, search starts here
         r += 696;
 
         r -= moveCount * 70;
-        r -= std::min(correctionValue, 0) / 25622;
+        r -= std::max(correctionValue, 0) / 25622;
 
         // Increase reduction for cut nodes
         if (cutNode)
