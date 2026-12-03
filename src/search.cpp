@@ -72,8 +72,6 @@ namespace {
 
 constexpr u64 NODES_LIMIT_OUTPUT = 10'000'000;
 
-constexpr int MAX_SIMILARITY = 64;
-
 constexpr int SEARCHEDLIST_CAPACITY = 32;
 using SearchedList                  = ValueList<Move, SEARCHEDLIST_CAPACITY>;
 
@@ -1160,8 +1158,6 @@ moves_loop:  // When in check, search starts here
         if (rootNode && !std::count(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast, move))
             continue;
 
-        const int allNodeSimilarity = std::min(moveCount, MAX_SIMILARITY);
-
         ss->moveCount = ++moveCount;
 
         if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
@@ -1357,8 +1353,7 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction for cut nodes
             if (cutNode)
-                r += (4267 + 1031 * !ttData.move) * (MAX_SIMILARITY - allNodeSimilarity)
-                   / MAX_SIMILARITY;
+                r += (4267 + 1031 * !ttData.move) * std::max(129 - moveCount, 64) / 128;
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
