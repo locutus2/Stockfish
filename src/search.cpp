@@ -2002,7 +2002,7 @@ void update_all_stats(const Position& pos,
 
     int bonus = std::min(133 * depth - 85, 1379) + 378 * (bestMove == ttMove)
               + 38 * (ss - 1)->statScore / 1024;
-    int malus = std::min(968 * depth - 235, 2244) + 378 * (bestMove == ttMove);
+    int malus = std::min(968 * depth - 235, 2244) + 756 * (bestMove == ttMove);
 
     // Important: don't remove the cast to a 64-bit number else the multiplication
     // can overflow on 32-bit platforms which would change the bench signature
