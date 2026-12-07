@@ -1185,7 +1185,7 @@ moves_loop:  // When in check, search starts here
         // Calculate new depth for this move
         newDepth = depth - 1;
 
-        int r = reduction(improving, depth, moveCount);
+        int r = reduction(cutNode, improving, depth, moveCount);
 
         // Decrease reduction for PvNodes
         if (PvNode)
@@ -1363,8 +1363,8 @@ moves_loop:  // When in check, search starts here
             r -= std::abs(correctionValue) / 25622;
 
             // Increase reduction for cut nodes
-            if (cutNode)
-                r += (2194 + 530 * !ttData.move) * msb(depth);
+            if (cutNode && !ttData.move)
+                r += 1031;
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
@@ -1925,8 +1925,8 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
     return bestValue;
 }
 
-int Search::Worker::reduction(bool i, Depth d, int mn) const {
-    int reductionScale = reductions[d] * reductions[mn];
+int Search::Worker::reduction(bool c, bool i, Depth d, int mn) const {
+    int reductionScale = reductions[d] * (reductions[mn] + 128 * c);
     return reductionScale + !i * reductionScale * 193 / 512 + 961;
 }
 
