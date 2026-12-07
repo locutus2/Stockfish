@@ -1185,7 +1185,7 @@ moves_loop:  // When in check, search starts here
         // Calculate new depth for this move
         newDepth = depth - 1;
 
-        int r = reduction(cutNode, improving, depth, moveCount);
+        auto [r, rAfterPruning] = reduction(cutNode, improving, depth, moveCount);
 
         // Decrease reduction for PvNodes
         if (PvNode)
@@ -1359,6 +1359,7 @@ moves_loop:  // When in check, search starts here
             // Base reduction offset to compensate for other tweaks
             r += 696;
 
+            r += rAfterPruning;
             r -= moveCount * 70;
             r -= std::abs(correctionValue) / 25622;
 
@@ -1925,9 +1926,11 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
     return bestValue;
 }
 
-int Search::Worker::reduction(bool c, bool i, Depth d, int mn) const {
-    int reductionScale = reductions[d] * (reductions[mn] + 128 * c);
-    return reductionScale + !i * reductionScale * 193 / 512 + 961;
+std::tuple<int, int> Search::Worker::reduction(bool c, bool i, Depth d, int mn) const {
+    int reductionScaleDepth = reductions[d];
+    int reductionScale      = reductionScaleDepth * reductions[mn];
+    return {reductionScale + !i * reductionScale * 193 / 512 + 961,
+            c * reductionScaleDepth * (128 + !i * 48)};
 }
 
 // elapsed() returns the time elapsed since the search started. If the
