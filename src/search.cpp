@@ -1377,6 +1377,11 @@ moves_loop:  // When in check, search starts here
 
         // Step 18. Compute and apply late moves reductions/extensions (LMR)
 
+	    bool CC = false;
+            int V0 = (4267 + 1031 * !ttData.move);// * std::max(128 - moveCount, 0) / 123;
+            int V1 = (4267 + 1031 * !ttData.move) * std::max(128 - moveCount, 0) / 123;
+            //int V1 = (4267 + 1031 * !ttData.move) * std::max(128 - moveCount, 0);
+            //int V1 = (4390 + 1061 * !ttData.move) * std::max(128 - moveCount, 0) / 128;
         if (PvNode || depth > 1)
         {
             // Decrease reduction for PvNodes (*Scaler)
@@ -1392,7 +1397,11 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction for cut nodes
             if (cutNode)
-                r += 4267 + 1031 * !ttData.move;
+	    {
+                //r += (4267 + 1031 * !ttData.move);
+                r += (4520 + 1092 * !ttData.move) * std::max(64 - moveCount, 0) / 64;
+	        CC = !ttData.move;
+	    }
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
@@ -1439,6 +1448,10 @@ moves_loop:  // When in check, search starts here
             // are not allowed deep, relative to rootDepth, in the search tree.
             Depth d =
               std::max(1, newDepth + std::min(-r / 1024, ss->ply < 2 * rootDepth ? 2 : 0)) + PvNode;
+            Depth d1 =
+              std::max(1, newDepth + std::min(-(r-V0+V1) / 1024, ss->ply < 2 * rootDepth ? 2 : 0)) + PvNode;
+	    if(d == d1)
+	        CC = false;
 
             ss->reduction = newDepth - d;
             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
@@ -1470,6 +1483,11 @@ moves_loop:  // When in check, search starts here
             if (!ttData.move)
                 r += 1244;
 
+	    Depth d = std::max(newDepth - (r > 5114) - (r > 5309 && newDepth > 2), 0);
+	    Depth d1 = std::max(newDepth - (r-V0+V1 > 5114) - (r-V0+V1 > 5309 && newDepth > 2), 0);
+	    if(d == d1)
+	        CC = false;
+
             // If expected reduction is high, we reduce search depth here
             value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha,
                                    newDepth - (r > 5114) - (r > 5309 && newDepth > 2), !cutNode);
@@ -1482,6 +1500,7 @@ moves_loop:  // When in check, search starts here
         {
             (ss + 1)->pv = &pv;
             (ss + 1)->pv->clear();
+	    CC = false;
 
             // Extend 1-move PVs and moves from transposition table if we are
             // about to dive into qsearch. Decisive score handling improves
@@ -1497,6 +1516,18 @@ moves_loop:  // When in check, search starts here
 
         // Step 21. Undo move
         undo_move(pos, move);
+
+	if(CC)
+	{
+		//dbg_mean_of(V0, 0);
+		//dbg_mean_of(V1, 1);
+		dbg_mean_of(V0, 100*moveCount+depth);
+		dbg_mean_of(V1, 100000+100*moveCount+depth);
+
+		bool T = value > alpha;
+		dbg_hit_on(T, 0);
+		dbg_hit_on(T, moveCount);
+	}
 
         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
