@@ -1397,8 +1397,8 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction for cut nodes
             if (cutNode)
-                r += (4327 + 1045 * !ttData.move) * (64 * depth - std::min(moveCount, 64))
-                   / (64 * depth);
+                r += (4364 + 1054 * !ttData.move) * (32 + 32 * depth - std::min(moveCount, 64))
+                   / (32 * depth + 32);
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
