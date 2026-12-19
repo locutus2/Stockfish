@@ -1404,7 +1404,8 @@ moves_loop:  // When in check, search starts here
                 //int V1 = (4374 + 1057 * !ttData.move) * std::clamp(64 - moveCount + depth, 0, 64) / 64;
                 //int V1 = (4267 + 1031 * !ttData.move) * std::max(128 - moveCount, 0) / 123;
                 //int V1 = (4327 + 1045 * !ttData.move) * (64 * depth - std::min(moveCount, 64)) / (64 * depth);
-                int V1 = (4364 + 1054 * !ttData.move) * (32 + 32 * depth - std::min(moveCount, 64)) / (32 * depth + 32);
+                //int V1 = (4364 + 1054 * !ttData.move) * (32 + 32 * depth - std::min(moveCount, 64)) / (32 * depth + 32);
+                int V1 = (4412 + 1066 * !ttData.move) * (16 * depth + 48 - std::min(moveCount, 64)) / (16 * depth + 48);
 		dbg_mean_of(V0, 0);
 		dbg_mean_of(V0, depth);
 		dbg_mean_of(V1, 100+0);
