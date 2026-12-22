@@ -1117,7 +1117,7 @@ Value Search::Worker::search(
 
         Value futilityMargin = futilityMult * depth
                              - (2790 * improving + 316 * opponentWorsening) * futilityMult / 1024
-                             + std::abs(correctionValue) / (excludedMove ? 235589 : 187260);
+                             + std::abs(correctionValue) / (excludedMove ? 312100 : 187260);
 
         if (eval - futilityMargin >= beta)
             return (702 * beta + 322 * eval) / 1024;
