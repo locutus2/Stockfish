@@ -131,6 +131,7 @@ struct Stack {
     int                       cutoffCnt;
     int                       reduction;
     int                       priorNMPFailHigh;
+    Value                     evalRecord;
 };
 
 
@@ -143,6 +144,9 @@ struct RootMove {
         pv.push_back(m);
         previousPV.push_back(m);
     }
+    void
+    update_pv(Value value, Value alpha, Value beta, int selectiveDepth, const PVMoves& childPv);
+    void update_statistics(Value value, u64 nodesSearched);
     bool extract_ponder_from_tt(const TranspositionTable& tt, Position& pos);
     bool is_inexact() const { return inexactLower || inexactUpper; }
     bool is_exact_loss() const {
@@ -298,6 +302,8 @@ class SearchManager {
                    const TranspositionTable& tt,
                    Depth                     depth);
 
+    void clear();
+
     Stockfish::TimeManagement tm;
     double                    originalTimeAdjust;
     int                       callsCnt;
@@ -344,6 +350,7 @@ class Worker {
 
    private:
     bool iterative_deepening();
+    void search_aspiration_window(Stack* ss, usize multiPV, int searchAgainCounter);
 
     void
     do_move(Position& pos, const Move move, const bool givesCheck, const bool capture, Stack& ss);

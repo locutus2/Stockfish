@@ -289,10 +289,11 @@ using Tiling = SIMDTiling<Dimensions, Dimensions>;
 
     #else
 
-// Treat scalar impl as degenerate size-1 vector
+// Group adjacent weights so the compiler can vectorize across accumulator lanes.
 struct Tiling {
-    static constexpr int NumRegs    = 1;
-    static constexpr int TileHeight = 1;
+    static constexpr int NumRegs    = Is64Bit ? 32 : 16;
+    static constexpr int TileHeight = NumRegs;
+    static_assert(Dimensions % TileHeight == 0);
 };
 
 using vec_t    = i16;
@@ -305,8 +306,23 @@ using vec_i8_t = i8;
     #endif
 
 struct Tile {
+    #if defined(__GNUC__) && defined(USE_SSE2)
+    // Hold the registers in the 16-bit lane type the additions use. With vec_t, GCC sees two
+    // values per register and carries both through the loops, using extra moves and spills.
+    typedef u16 Lanes __attribute__((vector_size(sizeof(vec_t))));
+
+    struct Ref {
+        Lanes& lanes;
+        operator vec_t() const { return vec_t(lanes); }
+        void operator=(vec_t v) { lanes = Lanes(v); }
+    };
+
+    Lanes inner[Tiling::NumRegs];
+    Ref   operator[](int i) { return {inner[i]}; }
+    #else
     vec_t inner[Tiling::NumRegs];
     auto& operator[](int i) { return inner[i]; }
+    #endif
 };
 
 sf_always_inline Tile load_tile(IndexType j, const i16* data) {
