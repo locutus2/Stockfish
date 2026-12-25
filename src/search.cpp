@@ -52,6 +52,42 @@
 
 namespace Stockfish {
 
+int R_TTPV_PRUNE[3] = {958, 958, 958};
+int R_TTPV[3] = {3188, 3188, 3188};
+int R_TTPV_ALPHA[3] = {889, 889, 889};
+int R_TTPV_DEPTH[3] = {834, 834, 834};
+int R_TTPV_DEPTH_CUTNODE[3] = {933, 933, 933};
+int R_BASE[3] = {696, 696, 696};
+int R_MOVECOUNT[3] = {70, 70, 70};
+int R_CORRECTION[3] = {25622, 25622, 25622};
+int R_TTCAPTURE[3] = {1057, 1057, 1057};
+int R_CUTOFFCNT1[3] = {257, 257, 257};
+int R_CUTOFFCNT2[3] = {1061, 1061, 1061};
+int R_TTMOVE[3] = {1909, 1909, 1909};
+int R_STATSCORE[3] = {429, 429, 429};
+int R_ALPHA_EVAL[3] = {3072, 3072, 3072};
+int R_NOTTMOVE[3] = {1244, 1244, 1244};
+int R_THRESHOLD1[3] = {5114, 5114, 5114};
+int R_THRESHOLD2[3] = {5309, 5309, 5309};
+
+TUNE(R_TTPV_PRUNE);
+TUNE(R_TTPV);
+TUNE(R_TTPV_ALPHA);
+TUNE(R_TTPV_DEPTH);
+TUNE(R_TTPV_DEPTH_CUTNODE);
+TUNE(R_BASE);
+TUNE(R_MOVECOUNT);
+TUNE(R_CORRECTION);
+TUNE(R_TTCAPTURE);
+TUNE(R_CUTOFFCNT1);
+TUNE(R_CUTOFFCNT2);
+TUNE(R_TTMOVE);
+TUNE(R_STATSCORE);
+TUNE(R_ALPHA_EVAL);
+TUNE(R_NOTTMOVE);
+TUNE(R_THRESHOLD1);
+TUNE(R_THRESHOLD2);
+
 inline int lmr_history(int history, int depth) {
     // The weighted sum of four i16 histories has magnitude below 2^18.
     // Rounding the reciprocal up adds less than 2^-14 to the quotient
@@ -839,6 +875,7 @@ Value Search::Worker::search(
     constexpr bool PvNode   = nodeType != NonPV;
     constexpr bool rootNode = nodeType == Root;
     const bool     allNode  = !(PvNode || cutNode);
+    const int      nt       = 2 * PvNode + cutNode;
 
     // Dive into quiescence search when the depth reaches zero
     if (depth <= 0)
@@ -1282,7 +1319,7 @@ moves_loop:  // When in check, search starts here
         // Increase reduction for ttPv nodes
         // (*Scaler) Larger values scale well.
         if (ss->ttPv)
-            r += 958;
+            r += R_TTPV_PRUNE[nt];
 
         // Step 15. Pruning at shallow depths.
         // Depth conditions are important for mate finding.
@@ -1441,14 +1478,14 @@ moves_loop:  // When in check, search starts here
         {
             // Decrease reduction for PvNodes (*Scaler)
             if (ss->ttPv)
-                r -= 3188 + PvNode * 986 + (is_valid(ttData.value) && ttData.value > alpha) * 889
-                   + (ttData.depth >= depth) * (834 + cutNode * 933);
+                r -= R_TTPV[nt] + PvNode * 986 + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
+                   + (ttData.depth >= depth) * (R_TTPV_DEPTH[nt] + cutNode * R_TTPV_DEPTH_CUTNODE[nt]);
 
             // Base reduction offset to compensate for other tweaks
-            r += 696;
+            r += R_BASE[nt];
 
-            r -= moveCount * 70;
-            r -= std::abs(correctionValue) / 25622;
+            r -= moveCount * R_MOVECOUNT[nt];
+            r -= std::abs(correctionValue) / R_CORRECTION[nt];
 
             // Increase reduction for cut nodes
             if (cutNode)
@@ -1456,15 +1493,15 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
-                r += 1057;
+                r += R_TTCAPTURE[nt];
 
             // Increase reduction if next ply has a lot of fail high
             if ((ss + 1)->cutoffCnt > 1)
-                r += 257 + 1061 * ((ss + 1)->cutoffCnt > 2) + 1154 * allNode;
+                r += R_CUTOFFCNT1[nt] + R_CUTOFFCNT2[nt] * ((ss + 1)->cutoffCnt > 2) + 1154 * allNode;
 
             // For first picked move (ttMove) reduce reduction
             else if (move == ttData.move)
-                r -= 1909;
+                r -= R_TTMOVE[nt];
 
             if (capture)
                 ss->statScore =
@@ -1476,10 +1513,10 @@ moves_loop:  // When in check, search starts here
                               / 1024;
 
             // Decrease/increase reduction for moves with a good/bad history
-            r -= ss->statScore * 429 / 4096;
+            r -= ss->statScore * R_STATSCORE[nt] / 4096;
 
             if (!capture && alpha != -VALUE_INFINITE && !is_decisive(alpha))
-                r += 3 * std::clamp(alpha - eval, -64, 96);
+                r += R_ALPHA_EVAL[nt] * std::clamp(alpha - eval, -64, 96) / 1024;
 
             // Scale up reductions for expected ALL nodes
             if (allNode)
@@ -1528,11 +1565,11 @@ moves_loop:  // When in check, search starts here
         {
             // Increase reduction if ttMove is not present
             if (!ttData.move)
-                r += 1244;
+                r += R_NOTTMOVE[nt];
 
             // If expected reduction is high, we reduce search depth here
             value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha,
-                                   newDepth - (r > 5114) - (r > 5309 && newDepth > 2), !cutNode);
+                                   newDepth - (r > R_THRESHOLD1[nt]) - (r > R_THRESHOLD2[nt] && newDepth > 2), !cutNode);
         }
 
         // Step 20. For PV nodes only, do a full PV search on the first move
