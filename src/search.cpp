@@ -52,39 +52,22 @@
 
 namespace Stockfish {
 
-int R_TTPV_PRUNE[3] = {958, 958, 958};
-int R_TTPV[3] = {3188, 3188, 3188};
-int R_TTPV_ALPHA[3] = {889, 889, 889};
-int R_TTPV_DEPTH[3] = {834, 834, 834};
-int R_BASE[3] = {696, 696, 696};
-int R_MOVECOUNT[3] = {70, 70, 70};
-int R_CORRECTION[3] = {25622, 25622, 25622};
-int R_TTCAPTURE[3] = {1057, 1057, 1057};
-int R_CUTOFFCNT1[3] = {257, 257, 257};
-int R_CUTOFFCNT2[3] = {1061, 1061, 1061};
-int R_TTMOVE[3] = {1909, 1909, 1909};
-int R_STATSCORE[3] = {429, 429, 429};
-int R_ALPHA_EVAL[3] = {3072, 3072, 3072};
-int R_NOTTMOVE[3] = {1244, 1244, 1244};
-int R_THRESHOLD1[3] = {5114, 5114, 5114};
-int R_THRESHOLD2[3] = {5309, 5309, 5309};
-
-TUNE(R_TTPV_PRUNE);
-TUNE(R_TTPV);
-TUNE(R_TTPV_ALPHA);
-TUNE(R_TTPV_DEPTH);
-TUNE(R_BASE);
-TUNE(R_MOVECOUNT);
-TUNE(R_CORRECTION);
-TUNE(R_TTCAPTURE);
-TUNE(R_CUTOFFCNT1);
-TUNE(R_CUTOFFCNT2);
-TUNE(R_TTMOVE);
-TUNE(R_STATSCORE);
-TUNE(R_ALPHA_EVAL);
-TUNE(R_NOTTMOVE);
-TUNE(R_THRESHOLD1);
-TUNE(R_THRESHOLD2);
+constexpr int R_TTPV_PRUNE[3] = {958, 958, 958};
+constexpr int R_TTPV[3]       = {3188, 3188, 3188 + 986};
+constexpr int R_TTPV_ALPHA[3] = {889, 889, 889};
+constexpr int R_TTPV_DEPTH[3] = {834, 834 + 933, 834};
+constexpr int R_BASE[3]       = {696, 696 + 4267, 696};
+constexpr int R_MOVECOUNT[3]  = {70, 70, 70};
+constexpr int R_CORRECTION[3] = {25622, 25622, 25622};
+constexpr int R_TTCAPTURE[3]  = {1057, 1057, 1057};
+constexpr int R_CUTOFFCNT1[3] = {257 + 1154, 257, 257};
+constexpr int R_CUTOFFCNT2[3] = {1061, 1061, 1061};
+constexpr int R_TTMOVE[3]     = {1909, 1909, 1909};
+constexpr int R_STATSCORE[3]  = {429, 429, 429};
+constexpr int R_ALPHA_EVAL[3] = {3072, 3072, 3072};
+constexpr int R_NOTTMOVE[3]   = {1244, 1244, 1244};
+constexpr int R_THRESHOLD1[3] = {5114, 5114, 5114};
+constexpr int R_THRESHOLD2[3] = {5309, 5309, 5309};
 
 inline int lmr_history(int history, int depth) {
     // The weighted sum of four i16 histories has magnitude below 2^18.
@@ -1476,8 +1459,9 @@ moves_loop:  // When in check, search starts here
         {
             // Decrease reduction for PvNodes (*Scaler)
             if (ss->ttPv)
-                r -= R_TTPV[nt] + PvNode * 986 + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
-                   + (ttData.depth >= depth) * (R_TTPV_DEPTH[nt] + cutNode * 933);
+                r -= R_TTPV[nt]
+                   + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
+                   + (ttData.depth >= depth) * R_TTPV_DEPTH[nt];
 
             // Base reduction offset to compensate for other tweaks
             r += R_BASE[nt];
@@ -1486,8 +1470,8 @@ moves_loop:  // When in check, search starts here
             r -= std::abs(correctionValue) / R_CORRECTION[nt];
 
             // Increase reduction for cut nodes
-            if (cutNode)
-                r += 4267 + 1031 * !ttData.move;
+            if (cutNode && !ttData.move)
+                r += 1031;
 
             // Increase reduction if ttMove is a capture
             if (ttCapture)
@@ -1495,7 +1479,7 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction if next ply has a lot of fail high
             if ((ss + 1)->cutoffCnt > 1)
-                r += R_CUTOFFCNT1[nt] + R_CUTOFFCNT2[nt] * ((ss + 1)->cutoffCnt > 2) + 1154 * allNode;
+                r += R_CUTOFFCNT1[nt] + R_CUTOFFCNT2[nt] * ((ss + 1)->cutoffCnt > 2);
 
             // For first picked move (ttMove) reduce reduction
             else if (move == ttData.move)
@@ -1566,8 +1550,9 @@ moves_loop:  // When in check, search starts here
                 r += R_NOTTMOVE[nt];
 
             // If expected reduction is high, we reduce search depth here
-            value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha,
-                                   newDepth - (r > R_THRESHOLD1[nt]) - (r > R_THRESHOLD2[nt] && newDepth > 2), !cutNode);
+            value = -search<NonPV>(
+              pos, ss + 1, -(alpha + 1), -alpha,
+              newDepth - (r > R_THRESHOLD1[nt]) - (r > R_THRESHOLD2[nt] && newDepth > 2), !cutNode);
         }
 
         // Step 20. For PV nodes only, do a full PV search on the first move
