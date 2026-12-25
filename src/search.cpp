@@ -56,7 +56,6 @@ int R_TTPV_PRUNE[3] = {958, 958, 958};
 int R_TTPV[3] = {3188, 3188, 3188};
 int R_TTPV_ALPHA[3] = {889, 889, 889};
 int R_TTPV_DEPTH[3] = {834, 834, 834};
-int R_TTPV_DEPTH_CUTNODE[3] = {933, 933, 933};
 int R_BASE[3] = {696, 696, 696};
 int R_MOVECOUNT[3] = {70, 70, 70};
 int R_CORRECTION[3] = {25622, 25622, 25622};
@@ -74,7 +73,6 @@ TUNE(R_TTPV_PRUNE);
 TUNE(R_TTPV);
 TUNE(R_TTPV_ALPHA);
 TUNE(R_TTPV_DEPTH);
-TUNE(R_TTPV_DEPTH_CUTNODE);
 TUNE(R_BASE);
 TUNE(R_MOVECOUNT);
 TUNE(R_CORRECTION);
@@ -1479,7 +1477,7 @@ moves_loop:  // When in check, search starts here
             // Decrease reduction for PvNodes (*Scaler)
             if (ss->ttPv)
                 r -= R_TTPV[nt] + PvNode * 986 + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
-                   + (ttData.depth >= depth) * (R_TTPV_DEPTH[nt] + cutNode * R_TTPV_DEPTH_CUTNODE[nt]);
+                   + (ttData.depth >= depth) * (R_TTPV_DEPTH[nt] + cutNode * 933);
 
             // Base reduction offset to compensate for other tweaks
             r += R_BASE[nt];
