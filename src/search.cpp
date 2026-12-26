@@ -53,14 +53,14 @@
 namespace Stockfish {
 
 int R_TTPV_PRUNE[3] = {958, 958, 958};
-int R_TTPV[3] = {3188, 3188, 3188};
+int R_TTPV[3] = {3188, 3188, 3188 + 986};
 int R_TTPV_ALPHA[3] = {889, 889, 889};
-int R_TTPV_DEPTH[3] = {834, 834, 834};
+int R_TTPV_DEPTH[3] = {834, 834 + 933, 834};
 int R_BASE[3] = {696, 696, 696};
 int R_MOVECOUNT[3] = {70, 70, 70};
 int R_CORRECTION[3] = {25622, 25622, 25622};
 int R_TTCAPTURE[3] = {1057, 1057, 1057};
-int R_CUTOFFCNT1[3] = {257, 257, 257};
+int R_CUTOFFCNT1[3] = {257 + 1154, 257, 257};
 int R_CUTOFFCNT2[3] = {1061, 1061, 1061};
 int R_TTMOVE[3] = {1909, 1909, 1909};
 int R_STATSCORE[3] = {429, 429, 429};
@@ -1476,8 +1476,8 @@ moves_loop:  // When in check, search starts here
         {
             // Decrease reduction for PvNodes (*Scaler)
             if (ss->ttPv)
-                r -= R_TTPV[nt] + PvNode * 986 + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
-                   + (ttData.depth >= depth) * (R_TTPV_DEPTH[nt] + cutNode * 933);
+                r -= R_TTPV[nt] + (is_valid(ttData.value) && ttData.value > alpha) * R_TTPV_ALPHA[nt]
+                   + (ttData.depth >= depth) * R_TTPV_DEPTH[nt];
 
             // Base reduction offset to compensate for other tweaks
             r += R_BASE[nt];
@@ -1495,7 +1495,7 @@ moves_loop:  // When in check, search starts here
 
             // Increase reduction if next ply has a lot of fail high
             if ((ss + 1)->cutoffCnt > 1)
-                r += R_CUTOFFCNT1[nt] + R_CUTOFFCNT2[nt] * ((ss + 1)->cutoffCnt > 2) + 1154 * allNode;
+                r += R_CUTOFFCNT1[nt] + R_CUTOFFCNT2[nt] * ((ss + 1)->cutoffCnt > 2);
 
             // For first picked move (ttMove) reduce reduction
             else if (move == ttData.move)
